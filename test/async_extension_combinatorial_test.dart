@@ -333,6 +333,26 @@ void main() {
             if (fails && syncError) expect(r, equals(-1));
           });
 
+          test('tryCallWithValue ($desc)', () async {
+            var errors = <Object>[];
+            var r = fn.tryCallWithValue(
+              'value',
+              onError: (e, s) => errors.add(e),
+            );
+
+            // Sync when the call is: a sync result, or an error thrown (before
+            // any `Future`, whatever `asyncFn`).
+            if (fails ? syncError : !asyncFn) {
+              expect(r, equals('value'));
+              expect(errors, fails ? [_stateError('fn')] : isEmpty);
+            } else {
+              expect(r, isA<Future<String>>());
+            }
+
+            expect(await r, equals('value'));
+            expect(errors, fails ? [_stateError('fn')] : isEmpty);
+          });
+
           test('tryCall without onError ($desc)', () async {
             if (fails) {
               await expectLater(
