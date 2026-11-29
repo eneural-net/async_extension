@@ -74,6 +74,46 @@ extension FunctionArgs0Extension<R> on FutureOr<R> Function() {
     }
   }
 
+  /// Calls this function and resolves to [value], ignoring its result.
+  ///
+  /// - Synchronous when the call is: returns [value] directly (no [Future]),
+  ///   or a [Future] completing with [value] after the call's [Future].
+  /// - An error, thrown or of the returned [Future], is passed to [onError]
+  ///   and never propagated: the result is still [value]. An error thrown by
+  ///   [onError] itself propagates (thrown, or as the [Future]'s error).
+  ///
+  /// Useful to call a hook (an overridable callback) whose failure must not
+  /// fail the operation that called it, keeping a synchronous call chain
+  /// synchronous:
+  /// ```dart
+  /// return (() => onNewToken(token))
+  ///     .tryCallWithValue(auth, onError: (e, s) => log.severe(e, s));
+  /// ```
+  FutureOr<V> tryCallWithValue<V>(
+    V value, {
+    required void Function(Object error, StackTrace stackTrace) onError,
+  }) {
+    FutureOr<R> r;
+    try {
+      r = this();
+    } catch (e, s) {
+      onError(e, s);
+      return value;
+    }
+
+    if (r is Future<R>) {
+      return r.then(
+        (_) => value,
+        onError: (Object e, StackTrace s) {
+          onError(e, s);
+          return value;
+        },
+      );
+    }
+
+    return value;
+  }
+
   FutureOr<R2> tryCallThen<R2>(
     FutureOr<R2> Function(R value) onValue, {
     FutureOr<R> Function(R value)? then,

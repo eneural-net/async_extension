@@ -1,6 +1,6 @@
 name: async_extension
 description: Dart async extensions, to help usage of Future, FutureOr and async methods. Also allows performance improvements when using sync and async code.
-version: 1.2.24
+version: 1.2.25
 homepage: https://github.com/eneural-net/async_extension
 
 environment:
@@ -10,4 +10,4 @@ dev_dependencies:
   lints: ^6.1.0
   test: ^1.33.0
   dependency_validator: ^5.1.0
-  coverage: ^1.16.0
+  coverage: ^1.16.2

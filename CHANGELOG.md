@@ -1,3 +1,13 @@
+## 1.2.25
+
+- `FunctionArgs0Extension`:
+  - New `tryCallWithValue(value, onError:)`: calls the function and resolves to `value`, ignoring its result.
+    Synchronous when the call is (returns `value` directly, no `Future`); otherwise a `Future` completing with
+    `value` after the call's. An error, thrown or of the returned `Future`, is passed to `onError` and never
+    propagated. For calling a hook whose failure must not fail its caller, keeping a sync chain sync.
+
+- Dependencies: `coverage` ^1.16.2 (dev).
+
 ## 1.2.24
 
 - `asyncTry`:

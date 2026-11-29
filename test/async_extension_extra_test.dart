@@ -85,6 +85,75 @@ void main() {
     });
   });
 
+  group('FunctionArgs0Extension.tryCallWithValue: a hook', () {
+    // A hook declared `FutureOr<void>`, overridden as `void ... async`: its
+    // `Future` exists only at runtime.
+    late List<String> log;
+
+    // ignore: avoid_void_async
+    void asyncVoidHook() async {
+      await Future.delayed(Duration(milliseconds: 10));
+      log.add('hook');
+    }
+
+    FutureOr<void> Function() hookOf(void Function() f) => f;
+
+    setUp(() => log = []);
+
+    test('a `void ... async` hook is awaited', () async {
+      var r = hookOf(asyncVoidHook)
+          .tryCallWithValue('auth', onError: (e, s) => log.add('error'));
+      expect(r, isA<Future<String>>());
+      log.add('called');
+
+      expect(await r, equals('auth'));
+      // The hook's work is done before the value:
+      expect(log, equals(['called', 'hook']));
+    });
+
+    test('a sync `void` hook: the value, synchronously', () {
+      var r = hookOf(() => log.add('hook'))
+          .tryCallWithValue(42, onError: (e, s) => log.add('error'));
+      expect(r, equals(42));
+      expect(log, equals(['hook']));
+    });
+
+    test('a nullable value', () {
+      FutureOr<int?> r = (() => null).tryCallWithValue<int?>(
+        null,
+        onError: (e, s) {},
+      );
+      expect(r, isNull);
+    });
+
+    test('the stack trace reaches onError', () async {
+      StackTrace? trace;
+      var r = (() => Future<void>.error(
+        StateError('x'),
+        StackTrace.current,
+      )).tryCallWithValue(1, onError: (e, s) => trace = s);
+      expect(await r, equals(1));
+      expect(trace, isNotNull);
+    });
+
+    test('an error thrown by onError propagates', () async {
+      Never fail(Object e, StackTrace s) => throw ArgumentError('onError');
+
+      expect(
+        () => (() => throw StateError('x')).tryCallWithValue(1, onError: fail),
+        throwsArgumentError,
+      );
+      await expectLater(
+        Future.sync(
+          () => (() => Future<void>.error(
+            StateError('x'),
+          )).tryCallWithValue(1, onError: fail),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('FunctionArgs*Extension without onError', () {
     test('Args1: tryCall / tryCallThen (sync and async)', () async {
       int f1(int a) => a * 10;
