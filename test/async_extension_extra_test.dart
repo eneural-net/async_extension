@@ -136,6 +136,34 @@ void main() {
       expect(trace, isNotNull);
     });
 
+    test('a failed Future of the function: to onError, the value', () async {
+      var errors = <Object>[];
+      void onError(Object e, StackTrace s) => errors.add(e);
+
+      FutureOr<FutureOr<int> Function()> f0 = Future.error(StateError('f0'));
+      FutureOr<FutureOr<int> Function(int)> f1 = Future.error(StateError('f1'));
+      FutureOr<FutureOr<int> Function(int, int)> f2 = Future.error(
+        StateError('f2'),
+      );
+
+      expect(await f0.tryCallWithValue('v', onError: onError), equals('v'));
+      expect(await f1.tryCallWithValue(1, 'v', onError: onError), equals('v'));
+      expect(
+        await f2.tryCallWithValue(1, 2, 'v', onError: onError),
+        equals('v'),
+      );
+      expect(
+        errors.map((e) => (e as StateError).message),
+        equals(['f0', 'f1', 'f2']),
+      );
+    });
+
+    test('a sync function (not a Future) through FutureOr: sync', () {
+      int identity(int a) => a;
+      FutureOr<FutureOr<int> Function(int)> f = identity;
+      expect(f.tryCallWithValue(1, 'v', onError: (e, s) {}), equals('v'));
+    });
+
     test('an error thrown by onError propagates', () async {
       Never fail(Object e, StackTrace s) => throw ArgumentError('onError');
 

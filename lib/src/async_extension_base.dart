@@ -20,6 +20,59 @@ typedef TryCallOnError<R> = FutureOr<R> Function(
   StackTrace stackTrace,
 );
 
+/// The `onError` of `tryCallWithValue`: receives the error, returns nothing
+/// (the result is always the given value).
+typedef TryCallWithValueOnError = void Function(
+  Object error,
+  StackTrace stackTrace,
+);
+
+/// The implementation of every `tryCallWithValue` (the `FunctionArgs*`
+/// extensions, each calling [call] with its own arguments): calls [call] and
+/// resolves to [value], synchronously when [call] is synchronous, passing any
+/// error (thrown or async) to [onError] instead of propagating it.
+FutureOr<V> _tryCallWithValue<R, V>(
+  FutureOr<R> Function() call,
+  V value,
+  TryCallWithValueOnError onError,
+) {
+  FutureOr<R> r;
+  try {
+    r = call();
+  } catch (e, s) {
+    onError(e, s);
+    return value;
+  }
+
+  if (r is Future<R>) {
+    return r.then(
+      (_) => value,
+      onError: (Object e, StackTrace s) {
+        onError(e, s);
+        return value;
+      },
+    );
+  }
+
+  return value;
+}
+
+/// As [_tryCallWithValue], for a [Future] of a function ([futureFunction], of
+/// the `FutureOrFunctionArgs*` extensions): [callResolved] calls the resolved
+/// function. An error of [futureFunction] also goes to [onError].
+Future<V> _tryCallWithValueFuture<F, V>(
+  Future<F> futureFunction,
+  FutureOr<V> Function(F f) callResolved,
+  V value,
+  TryCallWithValueOnError onError,
+) => futureFunction.then(
+  callResolved,
+  onError: (Object e, StackTrace s) {
+    onError(e, s);
+    return value;
+  },
+);
+
 typedef _FArgs0<R> = FutureOr<R> Function();
 
 extension FutureOrFunctionArgs0Extension<R>
@@ -31,6 +84,26 @@ extension FutureOrFunctionArgs0Extension<R>
       return f.then((f) => f.tryCall(onError: onError), onError: onError);
     } else {
       return f.tryCall(onError: onError);
+    }
+  }
+
+  /// As [FunctionArgs0Extension.tryCallWithValue], resolving the function
+  /// first: an error of its [Future] also goes to [onError].
+  FutureOr<V> tryCallWithValue<V>(
+    V value, {
+    required TryCallWithValueOnError onError,
+  }) {
+    var f = this;
+
+    if (f is Future<_FArgs0<R>>) {
+      return _tryCallWithValueFuture(
+        f,
+        (f) => f.tryCallWithValue(value, onError: onError),
+        value,
+        onError,
+      );
+    } else {
+      return f.tryCallWithValue(value, onError: onError);
     }
   }
 
@@ -91,28 +164,8 @@ extension FunctionArgs0Extension<R> on FutureOr<R> Function() {
   /// ```
   FutureOr<V> tryCallWithValue<V>(
     V value, {
-    required void Function(Object error, StackTrace stackTrace) onError,
-  }) {
-    FutureOr<R> r;
-    try {
-      r = this();
-    } catch (e, s) {
-      onError(e, s);
-      return value;
-    }
-
-    if (r is Future<R>) {
-      return r.then(
-        (_) => value,
-        onError: (Object e, StackTrace s) {
-          onError(e, s);
-          return value;
-        },
-      );
-    }
-
-    return value;
-  }
+    required TryCallWithValueOnError onError,
+  }) => _tryCallWithValue(this, value, onError);
 
   FutureOr<R2> tryCallThen<R2>(
     FutureOr<R2> Function(R value) onValue, {
@@ -168,6 +221,27 @@ extension FutureOrFunctionArgs1Extension<R, A>
     }
   }
 
+  /// As [FunctionArgs1Extension.tryCallWithValue], resolving the function
+  /// first: an error of its [Future] also goes to [onError].
+  FutureOr<V> tryCallWithValue<V>(
+    A a,
+    V value, {
+    required TryCallWithValueOnError onError,
+  }) {
+    var f = this;
+
+    if (f is Future<_FArgs1<R, A>>) {
+      return _tryCallWithValueFuture(
+        f,
+        (f) => f.tryCallWithValue(a, value, onError: onError),
+        value,
+        onError,
+      );
+    } else {
+      return f.tryCallWithValue(a, value, onError: onError);
+    }
+  }
+
   FutureOr<R2> tryCallThen<R2>(
     A a,
     FutureOr<R2> Function(R value) onValue, {
@@ -208,6 +282,14 @@ extension FunctionArgs1Extension<R, A> on FutureOr<R> Function(A a) {
       return f(a);
     }
   }
+
+  /// As [FunctionArgs0Extension.tryCallWithValue], calling this function
+  /// with [a].
+  FutureOr<V> tryCallWithValue<V>(
+    A a,
+    V value, {
+    required TryCallWithValueOnError onError,
+  }) => _tryCallWithValue(() => this(a), value, onError);
 
   FutureOr<R2> tryCallThen<R2>(
     A a,
@@ -264,6 +346,28 @@ extension FutureOrFunctionArgs2Extension<R, A, B>
     }
   }
 
+  /// As [FunctionArgs2Extension.tryCallWithValue], resolving the function
+  /// first: an error of its [Future] also goes to [onError].
+  FutureOr<V> tryCallWithValue<V>(
+    A a,
+    B b,
+    V value, {
+    required TryCallWithValueOnError onError,
+  }) {
+    var f = this;
+
+    if (f is Future<_FArgs2<R, A, B>>) {
+      return _tryCallWithValueFuture(
+        f,
+        (f) => f.tryCallWithValue(a, b, value, onError: onError),
+        value,
+        onError,
+      );
+    } else {
+      return f.tryCallWithValue(a, b, value, onError: onError);
+    }
+  }
+
   FutureOr<R2> tryCallThen<R2>(
     A a,
     B b,
@@ -305,6 +409,15 @@ extension FunctionArgs2Extension<R, A, B> on FutureOr<R> Function(A a, B b) {
       return f(a, b);
     }
   }
+
+  /// As [FunctionArgs0Extension.tryCallWithValue], calling this function
+  /// with [a] and [b].
+  FutureOr<V> tryCallWithValue<V>(
+    A a,
+    B b,
+    V value, {
+    required TryCallWithValueOnError onError,
+  }) => _tryCallWithValue(() => this(a, b), value, onError);
 
   FutureOr<R2> tryCallThen<R2>(
     A a,

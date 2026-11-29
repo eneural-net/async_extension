@@ -333,25 +333,63 @@ void main() {
             if (fails && syncError) expect(r, equals(-1));
           });
 
-          test('tryCallWithValue ($desc)', () async {
-            var errors = <Object>[];
-            var r = fn.tryCallWithValue(
-              'value',
-              onError: (e, s) => errors.add(e),
-            );
+          // `fn` with 1 and 2 arguments, checking they are passed:
+          FutureOr<int> fn1(int a) {
+            expect(a, equals(1));
+            return fn();
+          }
 
-            // Sync when the call is: a sync result, or an error thrown (before
-            // any `Future`, whatever `asyncFn`).
-            if (fails ? syncError : !asyncFn) {
-              expect(r, equals('value'));
+          FutureOr<int> fn2(int a, int b) {
+            expect([a, b], equals([1, 2]));
+            return fn();
+          }
+
+          // A `Future` of each, for the `FutureOrFunctionArgs*` extensions:
+          FutureOr<FutureOr<int> Function()> futureFn = Future.value(fn);
+          FutureOr<FutureOr<int> Function(int)> futureFn1 = Future.value(fn1);
+          FutureOr<FutureOr<int> Function(int, int)> futureFn2 = Future.value(
+            fn2,
+          );
+
+          // The `tryCallWithValue` of each signature, on the function itself
+          // or on a `Future` of it:
+          final callers =
+              <String, FutureOr<String> Function(TryCallWithValueOnError)>{
+                'Args0': (onError) =>
+                    fn.tryCallWithValue('value', onError: onError),
+                'Args1': (onError) =>
+                    fn1.tryCallWithValue(1, 'value', onError: onError),
+                'Args2': (onError) =>
+                    fn2.tryCallWithValue(1, 2, 'value', onError: onError),
+                'Future of Args0': (onError) =>
+                    futureFn.tryCallWithValue('value', onError: onError),
+                'Future of Args1': (onError) =>
+                    futureFn1.tryCallWithValue(1, 'value', onError: onError),
+                'Future of Args2': (onError) =>
+                    futureFn2.tryCallWithValue(1, 2, 'value', onError: onError),
+              };
+
+          for (var e in callers.entries) {
+            final ofFuture = e.key.startsWith('Future');
+
+            test('tryCallWithValue: ${e.key} ($desc)', () async {
+              var errors = <Object>[];
+              var r = e.value((e, s) => errors.add(e));
+
+              // Sync when the call is: a sync result, or an error thrown
+              // (before any `Future`, whatever `asyncFn`). A `Future` of the
+              // function is always async.
+              if (!ofFuture && (fails ? syncError : !asyncFn)) {
+                expect(r, equals('value'));
+                expect(errors, fails ? [_stateError('fn')] : isEmpty);
+              } else {
+                expect(r, isA<Future<String>>());
+              }
+
+              expect(await r, equals('value'));
               expect(errors, fails ? [_stateError('fn')] : isEmpty);
-            } else {
-              expect(r, isA<Future<String>>());
-            }
-
-            expect(await r, equals('value'));
-            expect(errors, fails ? [_stateError('fn')] : isEmpty);
-          });
+            });
+          }
 
           test('tryCall without onError ($desc)', () async {
             if (fails) {
