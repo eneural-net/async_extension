@@ -1,20 +1,16 @@
-## 1.2.26
+## 1.2.25
 
-- `tryCallWithValue` for every signature that has `tryCall`:
-  - `FunctionArgs1Extension.tryCallWithValue(a, value, onError:)` and `FunctionArgs2Extension.tryCallWithValue(a, b,
-    value, onError:)`.
+- New `tryCallWithValue`, for every signature that has `tryCall`:
+  - `FunctionArgs0Extension.tryCallWithValue(value, onError:)`, `FunctionArgs1Extension.tryCallWithValue(a, value,
+    onError:)`, `FunctionArgs2Extension.tryCallWithValue(a, b, value, onError:)`: calls the function and resolves to
+    `value`, ignoring its result. Synchronous when the call is (returns `value` directly, no `Future`); otherwise a
+    `Future` completing with `value` after the call's. An error, thrown or of the returned `Future`, is passed to
+    `onError` and never propagated (an error thrown by `onError` itself propagates). For calling a hook whose failure
+    must not fail its caller, keeping a sync chain sync.
   - `FutureOrFunctionArgs0Extension`, `FutureOrFunctionArgs1Extension`, `FutureOrFunctionArgs2Extension` (a `Future` of
     a function): resolve the function, then call it; an error of that `Future` also goes to `onError`, and the result
     is still the value.
-  - New typedef `TryCallWithValueOnError` (their `onError`). One implementation for all of them.
-
-## 1.2.25
-
-- `FunctionArgs0Extension`:
-  - New `tryCallWithValue(value, onError:)`: calls the function and resolves to `value`, ignoring its result.
-    Synchronous when the call is (returns `value` directly, no `Future`); otherwise a `Future` completing with
-    `value` after the call's. An error, thrown or of the returned `Future`, is passed to `onError` and never
-    propagated. For calling a hook whose failure must not fail its caller, keeping a sync chain sync.
+  - New typedef `TryCallWithValueOnError` (their `onError`).
 
 - Dependencies: `coverage` ^1.16.2 (dev).
 
