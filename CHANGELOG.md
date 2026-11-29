@@ -1,3 +1,13 @@
+## 1.2.26
+
+- `tryCallWithValue` for every signature that has `tryCall`:
+  - `FunctionArgs1Extension.tryCallWithValue(a, value, onError:)` and `FunctionArgs2Extension.tryCallWithValue(a, b,
+    value, onError:)`.
+  - `FutureOrFunctionArgs0Extension`, `FutureOrFunctionArgs1Extension`, `FutureOrFunctionArgs2Extension` (a `Future` of
+    a function): resolve the function, then call it; an error of that `Future` also goes to `onError`, and the result
+    is still the value.
+  - New typedef `TryCallWithValueOnError` (their `onError`). One implementation for all of them.
+
 ## 1.2.25
 
 - `FunctionArgs0Extension`:
